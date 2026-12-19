@@ -5,6 +5,7 @@
 주요 기능: 로그인과 역할별 권한, 변경 작업 신청·수정·취소, 승인·반려, 작업 시작·결과 기록, 장비별 일정표, 신청 검색, 처리 이력과 작업 통계.
 
 - 데이터베이스체제 텀프로젝트 (2026-2학기, 1인 팀) · 양지우
+- **저장소**: https://github.com/jiuu0/ChangeGate
 - **시연 동영상**: https://youtu.be/Z18PG1u2POo
 - **최종 보고서**: [`docs/ChangeGate_report.pdf`](docs/ChangeGate_report.pdf)
 

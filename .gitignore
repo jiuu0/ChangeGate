@@ -1,0 +1,27 @@
+# 접속 정보 (비밀번호)
+.env
+.pgpass
+
+# 가상환경·라이브러리
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+
+# 테스트·빌드 결과물
+shots/
+*.log
+
+# LaTeX 컴파일 중간 파일
+*.aux
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.xdv
+
+# 운영체제
+.DS_Store
+Thumbs.db

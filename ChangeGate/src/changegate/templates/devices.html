@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}장비·일정{% endblock %}
+{% block body %}
+<h1>장비·일정</h1>
+<p class="sub">장비를 누르면 확정된 작업 일정표를 봅니다.</p>
+
+<div class="row">
+<div class="grow">
+  <div class="panel">
+  <form class="filters" method="get">
+    <div><label>담당 부서</label><select name="dept"><option value="">전체</option>
+      {% for d in depts %}<option value="{{ d.dept_id }}" {{ 'selected' if args.get('dept') == d.dept_id|string }}>{{ d.dept_name }}</option>{% endfor %}</select></div>
+    <div><label>장비 유형</label><select name="type"><option value="">전체</option>
+      {% for t in DEVICE_TYPES %}<option {{ 'selected' if args.get('type') == t }}>{{ t }}</option>{% endfor %}</select></div>
+    <div class="actions"><button class="btn">조회</button></div>
+  </form>
+  </div>
+  <table class="list">
+    <tr><th>호스트명</th><th>유형</th><th>관리 IP</th><th>위치</th><th>담당 부서</th><th>상태</th></tr>
+    {% for d in rows %}
+    <tr>
+      <td><a class="mono" href="{{ url_for('schedule', device_id=d.device_id) }}">{{ d.hostname }}</a></td>
+      <td>{{ d.device_type }}</td><td class="mono">{{ d.mgmt_ip }}</td>
+      <td>{{ d.location or '—' }}</td><td>{{ d.dept_name }}</td>
+      <td>{{ '사용 중' if d.status == 'ACTIVE' else '폐기' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if me.role == 'ADMIN' %}
+<div class="panel" style="width:320px">
+  <h2>장비 등록</h2>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div style="margin-bottom:10px"><label>호스트명</label><input name="hostname" required placeholder="web-11" value="{{ form.hostname or '' }}"></div>
+    <div style="margin-bottom:10px"><label>유형</label><select name="device_type">
+      {% for t in DEVICE_TYPES %}<option {{ 'selected' if form.device_type == t }}>{{ t }}</option>{% endfor %}</select></div>
+    <div style="margin-bottom:10px"><label>관리 IP (IPv4)</label><input name="mgmt_ip" required placeholder="10.0.1.21" value="{{ form.mgmt_ip or '' }}"></div>
+    <div style="margin-bottom:10px"><label>위치</label><input name="location" value="{{ form.location or '' }}"></div>
+    <div style="margin-bottom:14px"><label>담당 부서</label><select name="dept_id">
+      {% for d in depts %}<option value="{{ d.dept_id }}">{{ d.dept_name }}</option>{% endfor %}</select></div>
+    <button class="btn" style="width:100%">등록</button>
+  </form>
+</div>
+{% endif %}
+</div>
+{% endblock %}

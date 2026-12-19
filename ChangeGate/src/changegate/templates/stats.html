@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}통계{% endblock %}
+{% block body %}
+<h1>작업 통계</h1>
+<p class="sub">{{ start|dt('%Y-%m-%d') }} ~ {{ end|dt('%Y-%m-%d') }} 작업 시간 기준</p>
+
+<div class="panel">
+<form class="filters" method="get">
+  <div><label>시작</label><input type="datetime-local" name="from" value="{{ start|local }}"></div>
+  <div><label>끝</label><input type="datetime-local" name="to" value="{{ end|local }}"></div>
+  <div class="actions"><button class="btn">조회</button></div>
+</form>
+</div>
+
+<div class="row">
+<div class="panel grow">
+  <h2>월별 신청 건수</h2>
+  <table class="list">
+    <tr><th>월</th><th style="width:40%">신청</th><th class="num">신청</th><th class="num">확정</th>
+      {% for k, v in CHANGE_TYPES.items() %}<th class="num">{{ v }}</th>{% endfor %}</tr>
+    {% for m, v in months.items() %}
+    <tr><td style="white-space:nowrap">{{ m|dt("%Y-%m") }}</td>
+        <td><div class="bar-bg"><div class="bar" style="width:{{ 100 * v.total / peak }}%"></div></div></td>
+        <td class="num">{{ "{:,}".format(v.total) }}</td><td class="num">{{ "{:,}".format(v.approved) }}</td>
+        {% for k in CHANGE_TYPES %}<td class="num">{{ v.by_type.get(k, 0) }}</td>{% endfor %}</tr>
+    {% else %}<tr><td colspan="8" style="color:var(--muted)">데이터가 없습니다.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="panel" style="width:380px">
+  <h2>장비 유형별 작업 성공률</h2>
+  <table class="list">
+    <tr><th>유형</th><th style="width:45%">성공률</th><th class="num">성공/전체</th></tr>
+    {% for r in success %}
+    <tr><td>{{ r.device_type }}</td>
+        <td><div class="bar-bg"><div class="bar" style="width:{{ r.success_rate }}%"></div></div><span class="hint">{{ r.success_rate }}%</span></td>
+        <td class="num">{{ r.success }}/{{ r.total }}</td></tr>
+    {% else %}<tr><td colspan="3" style="color:var(--muted)">데이터가 없습니다.</td></tr>{% endfor %}
+  </table>
+</div>
+</div>
+{% endblock %}

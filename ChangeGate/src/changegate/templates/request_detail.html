@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "macros.html" import status, risk, period with context %}
+{% block title %}신청 #{{ d.request_id }}{% endblock %}
+{% block body %}
+<p class="sub" style="margin-bottom:6px"><a href="{{ url_for('requests_list') }}">← 변경 신청 목록</a></p>
+<h1>#{{ d.request_id }} {{ d.title }} {{ status(d.status) }}</h1>
+<p class="sub"><span class="mono">{{ d.hostname }}</span> · {{ period(d.start_at, d.end_at) }} · 버전 v{{ d.version }}</p>
+
+{% if conflicts %}
+<div class="flash error">이 신청은 이미 승인된 작업과 시간이 겹쳐 승인할 수 없습니다:
+  {% for c in conflicts %}<a href="{{ url_for('request_detail', rid=c.request_id) }}">#{{ c.request_id }} {{ c.title }} ({{ period(c.start_at, c.end_at) }})</a>{{ ', ' if not loop.last }}{% endfor %}
+</div>
+{% endif %}
+
+<div class="row">
+<div class="grow">
+  <div class="panel">
+    <h2>신청 내용</h2>
+    <dl class="kv">
+      <dt>대상 장비</dt><dd><a class="mono" href="{{ url_for('schedule', device_id=d.device_id) }}">{{ d.hostname }}</a> ({{ d.device_type }})</dd>
+      <dt>작업 유형</dt><dd>{{ CHANGE_TYPES[d.change_type] }}</dd>
+      <dt>위험도</dt><dd>{{ risk(d.risk_level) }}</dd>
+      <dt>작업 시간</dt><dd>{{ period(d.start_at, d.end_at) }}</dd>
+      <dt>신청자</dt><dd>{{ d.requester_name }}</dd>
+      <dt>승인자</dt><dd>{{ d.approver_name or '—' }}{% if d.decided_at %} <span class="hint">({{ d.decided_at|dt }})</span>{% endif %}</dd>
+      <dt>작업 내용</dt><dd>{{ d.description or '—' }}</dd>
+      <dt>롤백 계획</dt><dd>{{ d.rollback_plan }}</dd>
+    </dl>
+  </div>
+
+  {% if d.outcome %}
+  <div class="panel">
+    <h2>작업 결과</h2>
+    <dl class="kv">
+      <dt>결과</dt><dd>{{ status({'SUCCESS': 'COMPLETED', 'FAILED': 'FAILED', 'ROLLED_BACK': 'ROLLED_BACK'}[d.outcome]) }}</dd>
+      <dt>실제 작업</dt><dd>{{ period(d.actual_start, d.actual_end) }}</dd>
+      <dt>메모</dt><dd>{{ d.result_note or '—' }}</dd>
+    </dl>
+  </div>
+  {% endif %}
+
+  {# ---------- 가능한 작업 ---------- #}
+  {% set mine = me.user_id == d.requester_id %}
+  {% set approver = me.role in ('APPROVER', 'ADMIN') %}
+  {% if d.status == 'PENDING' and approver and not mine %}
+  <div class="panel">
+    <h2>승인 처리</h2>
+    <form method="post" action="{{ url_for('request_approve', rid=d.request_id) }}" class="actions" style="margin-bottom:10px">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ d.version }}">
+      <input name="reason" placeholder="승인 의견 (선택)" style="max-width:360px">
+      <button class="btn">승인</button>
+    </form>
+    <form method="post" action="{{ url_for('request_reject', rid=d.request_id) }}" class="actions">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ d.version }}">
+      <input name="reason" placeholder="반려 사유 (필수)" style="max-width:360px">
+      <button class="btn danger">반려</button>
+    </form>
+    <p class="hint" style="margin:10px 0 0">이 화면을 연 뒤 신청 내용이 바뀌면(v{{ d.version }} → 다른 버전) 처리가 거부됩니다.</p>
+  </div>
+  {% endif %}
+
+  {% if (mine or me.role == 'ADMIN') and d.status in ('PENDING', 'APPROVED', 'IN_PROGRESS') %}
+  <div class="panel">
+    <h2>신청자 작업</h2>
+    <div class="actions">
+      {% if d.status == 'PENDING' and mine %}<a class="btn ghost" href="{{ url_for('request_edit', rid=d.request_id) }}">수정</a>{% endif %}
+      {% if d.status == 'APPROVED' %}
+      <form method="post" action="{{ url_for('request_start', rid=d.request_id) }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">작업 시작</button></form>
+      {% endif %}
+      {% if d.status in ('PENDING', 'APPROVED') %}
+      <form method="post" action="{{ url_for('request_cancel', rid=d.request_id) }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="reason" placeholder="취소 사유"><button class="btn danger">신청 취소</button></form>
+      {% endif %}
+    </div>
+    {% if d.status == 'IN_PROGRESS' %}
+    <form method="post" action="{{ url_for('request_result', rid=d.request_id) }}" style="margin-top:4px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="fields">
+        <div><label>결과</label><select name="outcome"><option value="SUCCESS">성공</option><option value="FAILED">실패</option><option value="ROLLED_BACK">롤백 수행</option></select></div>
+        <div></div>
+        <div><label>실제 시작</label><input type="datetime-local" name="actual_start" required value="{{ d.start_at|local }}"></div>
+        <div><label>실제 종료</label><input type="datetime-local" name="actual_end" required value="{{ d.end_at|local }}"></div>
+        <div class="full"><label>메모</label><textarea name="note"></textarea></div>
+      </div>
+      <button class="btn" style="margin-top:12px">결과 기록</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="panel" style="width:340px">
+  <h2>처리 이력</h2>
+  <ul class="timeline">
+    {% for h in d.history %}
+    <li><div>{{ STATUS[h.from_status][0] ~ ' → ' if h.from_status }}<b>{{ STATUS[h.to_status][0] }}</b></div>
+        <div class="when">{{ h.changed_at|dt }} · {{ h.changed_by_name }}</div>
+        {% if h.reason %}<div class="hint">{{ h.reason }}</div>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</div>
+</div>
+{% endblock %}

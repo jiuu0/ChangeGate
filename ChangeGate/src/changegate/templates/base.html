@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}ChangeGate{% endblock %} · ChangeGate</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%274%27 fill=%27%231f6f5c%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if me %}
+<header class="top"><div class="inner">
+  <a class="brand" href="{{ url_for('index') }}"><span class="mark">CG</span>ChangeGate</a>
+  <nav class="main">
+    {% set ep = request.endpoint %}
+    {% if me.role in ('APPROVER', 'ADMIN') %}<a href="{{ url_for('approvals') }}" class="{{ 'on' if ep == 'approvals' }}">승인 대기</a>{% endif %}
+    <a href="{{ url_for('requests_list') }}" class="{{ 'on' if ep in ('requests_list', 'request_detail', 'request_edit') }}">변경 신청</a>
+    {% if me.role in ('REQUESTER', 'ADMIN') %}<a href="{{ url_for('request_new') }}" class="{{ 'on' if ep == 'request_new' }}">새 신청</a>{% endif %}
+    <a href="{{ url_for('devices') }}" class="{{ 'on' if ep in ('devices', 'schedule') }}">장비·일정</a>
+    <a href="{{ url_for('stats') }}" class="{{ 'on' if ep == 'stats' }}">통계</a>
+  </nav>
+  <div class="who">
+    <span>{{ me.user_name }} · {{ ROLES[me.role] }}</span>
+    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>로그아웃</button></form>
+  </div>
+</div></header>
+{% endif %}
+<main>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+</body>
+</html>

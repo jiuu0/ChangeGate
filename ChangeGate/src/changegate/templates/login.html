@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}로그인{% endblock %}
+{% block body %}
+<div class="login-wrap"><div class="login-card">
+  <div class="panel">
+    <div class="brand" style="color:var(--ink);font-size:18px;margin-bottom:4px"><span class="mark" style="color:#fff">CG</span>ChangeGate</div>
+    <p class="sub">서버·네트워크 장비 변경 작업 신청·승인 관리</p>
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% endwith %}
+    <form method="post">
+      <div style="margin-bottom:12px"><label for="login_id">아이디</label><input id="login_id" name="login_id" autocomplete="username" required autofocus></div>
+      <div style="margin-bottom:16px"><label for="password">비밀번호</label><input id="password" type="password" name="password" autocomplete="current-password" required></div>
+      <button class="btn" style="width:100%">로그인</button>
+    </form>
+  </div>
+  <p class="hint">시연 계정 (비밀번호 <code>changegate123</code>)<br>
+    신청자 <code>park_req</code> <code>choi_req</code> · 승인자 <code>kim_approver</code> <code>lee_approver</code> · 관리자 <code>admin</code></p>
+</div></div>
+{% endblock %}

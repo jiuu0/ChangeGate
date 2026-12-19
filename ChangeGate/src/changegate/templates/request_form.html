@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ '신청 수정' if req else '새 변경 신청' }}{% endblock %}
+{% block body %}
+{% set src = form if form else (req or {}) %}
+{% set sel_dev = (req.device_id if req else src.device_id)|string %}
+<h1>{{ '신청 #%d 수정'|format(req.request_id) if req else '새 변경 신청' }}</h1>
+<p class="sub">{{ '대기 중인 본인 신청만 수정할 수 있습니다. 다른 곳에서 먼저 수정했다면 저장이 거부됩니다.' if req else '승인되면 해당 장비의 작업 시간이 확정되고, 같은 시간대의 다른 작업은 승인할 수 없습니다.' }}</p>
+
+<div class="panel" style="max-width:820px">
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if req %}<input type="hidden" name="version" value="{{ form.version or req.version }}">{% endif %}
+  <div class="fields">
+    <div class="full"><label>대상 장비</label>
+      <select name="device_id" required {{ 'disabled' if req }}>
+        <option value="">장비를 선택하세요</option>
+        {% for d in devices if d.status == 'ACTIVE' %}
+        <option value="{{ d.device_id }}" {{ 'selected' if sel_dev == (d.device_id|string) }}>{{ d.hostname }} · {{ d.device_type }} · {{ d.mgmt_ip }}</option>
+        {% endfor %}
+      </select></div>
+    <div class="full"><label>작업명</label><input name="title" maxlength="100" required value="{{ src.title or '' }}"></div>
+    <div><label>작업 유형</label><select name="change_type" required>
+      {% for k, v in CHANGE_TYPES.items() %}<option value="{{ k }}" {{ 'selected' if src.change_type == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label>위험도</label><select name="risk_level" required>
+      {% for k, v in RISKS.items() %}<option value="{{ k }}" {{ 'selected' if src.risk_level == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label>작업 시작</label><input type="datetime-local" name="start" required value="{{ form.start if form else (req.start_at|local if req else '') }}"></div>
+    <div><label>작업 종료</label><input type="datetime-local" name="end" required value="{{ form.end if form else (req.end_at|local if req else '') }}"></div>
+    <div class="full"><label>작업 내용</label><textarea name="description">{{ src.description or '' }}</textarea></div>
+    <div class="full"><label>롤백 계획 (필수)</label><textarea name="rollback_plan" required>{{ src.rollback_plan or '' }}</textarea></div>
+  </div>
+  <div class="actions" style="margin-top:16px">
+    <button class="btn">{{ '저장' if req else '신청' }}</button>
+    <a class="btn ghost" href="{{ url_for('request_detail', rid=req.request_id) if req else url_for('requests_list') }}">취소</a>
+    {% if req %}<span class="hint">확인한 버전 v{{ form.version or req.version }}</span>{% endif %}
+  </div>
+</form>
+</div>
+{% endblock %}

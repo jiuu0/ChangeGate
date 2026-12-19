@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ dev.hostname }} 일정{% endblock %}
+{% block body %}
+<p class="sub" style="margin-bottom:6px"><a href="{{ url_for('devices') }}">← 장비 목록</a></p>
+<h1><span class="mono" style="font-size:19px">{{ dev.hostname }}</span> 작업 일정</h1>
+<p class="sub">{{ dev.device_type }} · {{ dev.mgmt_ip }} · {{ dev.dept_name }} · 승인 이후 상태(확정)인 작업만 표시합니다.</p>
+
+<div class="panel">
+<form class="filters" method="get">
+  <div><label>시작</label><input type="datetime-local" name="from" value="{{ start|local }}"></div>
+  <div><label>끝</label><input type="datetime-local" name="to" value="{{ end|local }}"></div>
+  <div class="actions"><button class="btn">조회</button></div>
+</form>
+</div>
+
+<div class="panel">
+  {% if days %}
+  <div class="hours"><span>0시</span><span>4시</span><span>8시</span><span>12시</span><span>16시</span><span>20시</span></div>
+  {% for day, items in days.items() %}
+  <div class="day">
+    <div class="date">{{ day.strftime('%m월 %d일') }}<small>{{ '월화수목금토일'[day.weekday()] }}요일</small></div>
+    <div>
+      <div class="track">
+        {% for r in items %}
+        {% set sm = (r.start_at|dt('%H'))|int * 60 + (r.start_at|dt('%M'))|int %}
+        {% set em = (r.end_at|dt('%H'))|int * 60 + (r.end_at|dt('%M'))|int %}
+        {% set em = 1440 if em <= sm else em %}
+        <a class="slot {{ r.status }}" href="{{ url_for('request_detail', rid=r.request_id) }}"
+           style="left:{{ sm / 14.4 }}%;width:{{ (em - sm) / 14.4 }}%"
+           title="#{{ r.request_id }} {{ r.title }} ({{ r.start_at|dt('%H:%M') }}~{{ r.end_at|dt('%H:%M') }}, {{ STATUS[r.status][0] }})">
+          #{{ r.request_id }} {{ r.title }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <p style="color:var(--muted);text-align:center;margin:20px 0">이 기간에 확정된 작업이 없습니다.</p>
+  {% endif %}
+</div>
+
+{% if rows %}
+<table class="list">
+  <tr><th>번호</th><th>작업명</th><th>시작</th><th>종료</th><th>상태</th><th>신청자</th></tr>
+  {% for r in rows %}
+  <tr><td class="mono">#{{ r.request_id }}</td><td><a href="{{ url_for('request_detail', rid=r.request_id) }}">{{ r.title }}</a></td>
+      <td>{{ r.start_at|dt }}</td><td>{{ r.end_at|dt }}</td><td><span class="chip {{ STATUS[r.status][1] }}">{{ STATUS[r.status][0] }}</span></td><td>{{ r.requester_name }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

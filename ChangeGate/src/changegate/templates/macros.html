@@ -1,0 +1,11 @@
+{% macro status(code) -%}
+<span class="chip {{ STATUS[code][1] }}">{{ STATUS[code][0] }}</span>
+{%- endmacro %}
+
+{% macro risk(code) -%}
+<span class="risk-{{ code }}">{{ RISKS[code] }}</span>
+{%- endmacro %}
+
+{% macro period(s, e) -%}
+{{ s|dt }} ~ {{ e|dt('%H:%M') if s|dt('%Y-%m-%d') == e|dt('%Y-%m-%d') else e|dt }}
+{%- endmacro %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "macros.html" import status, risk, period with context %}
+{% block title %}변경 신청{% endblock %}
+{% block body %}
+<h1>변경 신청</h1>
+<p class="sub">조건을 조합해 검색합니다. 전체 {{ "{:,}".format(total) }}건</p>
+
+<div class="panel">
+<form class="filters" method="get">
+  <div><label>장비</label><select name="device"><option value="">전체</option>
+    {% for d in devices %}<option value="{{ d.device_id }}" {{ 'selected' if args.get('device') == d.device_id|string }}>{{ d.hostname }}</option>{% endfor %}</select></div>
+  <div><label>상태</label><select name="status"><option value="">전체</option>
+    {% for k, v in STATUS.items() %}<option value="{{ k }}" {{ 'selected' if args.get('status') == k }}>{{ v[0] }}</option>{% endfor %}</select></div>
+  <div><label>작업 유형</label><select name="type"><option value="">전체</option>
+    {% for k, v in CHANGE_TYPES.items() %}<option value="{{ k }}" {{ 'selected' if args.get('type') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div><label>위험도</label><select name="risk"><option value="">전체</option>
+    {% for k, v in RISKS.items() %}<option value="{{ k }}" {{ 'selected' if args.get('risk') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div><label>제목 키워드</label><input name="keyword" value="{{ args.get('keyword', '') }}"></div>
+  <div><label>기간 시작</label><input type="datetime-local" name="from" value="{{ args.get('from', '') }}"></div>
+  <div><label>기간 끝</label><input type="datetime-local" name="to" value="{{ args.get('to', '') }}"></div>
+  <div><label>정렬</label><select name="sort">
+    {% for k, v in [('start', '작업 시각'), ('created', '신청 시각'), ('risk', '위험도'), ('status', '상태')] %}
+    <option value="{{ k }}" {{ 'selected' if args.get('sort', 'start') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="actions"><button class="btn">검색</button><a class="btn ghost" href="{{ url_for('requests_list') }}">초기화</a></div>
+</form>
+</div>
+
+<table class="list">
+  <tr><th>번호</th><th>작업명</th><th>장비</th><th>작업 시간</th><th>위험도</th><th>상태</th><th>신청자</th><th>승인자</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td class="mono">#{{ r.request_id }}</td>
+    <td><a href="{{ url_for('request_detail', rid=r.request_id) }}">{{ r.title }}</a></td>
+    <td class="mono">{{ r.hostname }}</td>
+    <td>{{ period(r.start_at, r.end_at) }}</td>
+    <td>{{ risk(r.risk_level) }}</td>
+    <td>{{ status(r.status) }}</td>
+    <td>{{ r.requester_name }}</td>
+    <td>{{ r.approver_name or '—' }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:30px">조건에 맞는 신청이 없습니다.</td></tr>
+  {% endfor %}
+</table>
+
+{% if pages > 1 %}
+<div class="pager">
+  {% set q = args.to_dict() %}
+  {% if page > 1 %}{% set _ = q.update({'page': page - 1}) %}<a href="?{{ q|urlencode }}">이전</a>{% endif %}
+  <span class="on">{{ page }} / {{ pages }}</span>
+  {% if page < pages %}{% set _ = q.update({'page': page + 1}) %}<a href="?{{ q|urlencode }}">다음</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

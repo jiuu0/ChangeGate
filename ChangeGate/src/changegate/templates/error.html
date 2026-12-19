@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}오류{% endblock %}
+{% block body %}
+<div class="panel" style="max-width:520px;margin:40px auto;text-align:center">
+  <h1 style="font-size:32px;color:var(--muted)">{{ code }}</h1>
+  <p>{{ message }}</p>
+  <a class="btn ghost" href="{{ url_for('index') }}">처음으로</a>
+</div>
+{% endblock %}
